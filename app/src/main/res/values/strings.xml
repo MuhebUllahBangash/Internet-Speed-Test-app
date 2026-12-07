@@ -1,0 +1,64 @@
+<resources>
+    <string name="app_name">Speed Test-WiFi Analyzer</string>
+    <string name="get_started">GET STARTED</string>
+    <string name="speed_text">SPEED TEST</string>
+    <string name="num_space">---</string>
+    <string name="ping_text">Ping</string>
+    <string name="ms_text">ms</string>
+    <string name="mbps_text">Mbps</string>
+    <string name="download_txt">Download</string>
+    <string name="uploads_txt">Uploads</string>
+    <string name="jitter_txt">Jitter</string>
+    <string name="start_btn">Start</string>
+    <string name="history">History</string>
+    <string name="settings">Settings</string>
+    <string name="speed">Speed</string>
+    <string name="more_information">More information</string>
+    <!-- Strings used for fragments for navigation -->
+    <string name="first_fragment_label">First Fragment</string>
+    <string name="second_fragment_label">Second Fragment</string>
+    <string name="next">Next</string>
+    <string name="previous">Previous</string>
+
+    <string name="english">English</string>
+    <string name="language">Language</string>
+    <string name="apply">Apply</string>
+    <!-- TODO: Remove or change this placeholder text -->
+    <string name="hello_blank_fragment">Hello blank fragment</string>
+    <string name="clear_history">Clear History?</string>
+    <string name="permision_history">Are you sure to completely clean your history</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="rating_text">Please Take A Few Minutes For Rating Our App Or Write Any Suggestion.</string>
+    <string name="enjoying_our_app">Enjoying Our App?</string>
+    <string name="rate_us">Rate us</string>
+    <string name="no_thanks">No thanks</string>
+    <string name="_10_2">10.2</string>
+    <string name="_2024_03_20">2024-03-20</string>
+    <string name="restart_test">Restart Test</string>
+    <string name="type">Type</string>
+    <string name="date">Date</string>
+    <string name="urdu" >"urdu</string>
+    <string name="spanish">spainish</string>
+    <string name="french">french</string>
+    <string name="hindi">hindi</string>
+    <string name="languages">Languages</string>
+    <string name="privacy_policy">Privacy Policy</string>
+    <string name="share_our_app">Share Our app</string>
+    <string name="feedback">FeedBack</string>
+    <string name="mbps">Mbps</string>
+    <string name="download_mbps">Download Mbps</string>
+    <string name="_10_24">10.24</string>
+    <string name="ping_ms_14">Ping ms 14</string>
+    <string name="uploads_mbps">Uploads Mbps</string>
+    <string name="_20_59">20.59</string>
+    <string name="jitter_ms_14">Jitter ms 14</string>
+    <string name="server">Server</string>
+    <string name="always_on">Always ON</string>
+    <string name="device">Device</string>
+    <string name="samsung">Samsung</string>
+    <string name="ptcl">PTCL</string>
+    <string name="internal_ip_192_168_18_144">Internal IP: 192.168.18.144</string>
+    <string name="external_ip_192_168_18_144">External IP: 192.168.18.144</string>
+    <string name="server_name">Server Name</string>
+</resources>

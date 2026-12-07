@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="get_start_btn">#0072DB</color>
+    <color name="blue">#2E26D6</color>
+    <color name="speed_test_dark_bg">#0E0E1F</color>
+    <color name="download_color_purple">#9370DB</color>
+    <color name="upload_color_cyan">#00E5FF</color>
+    <color name="label_grey">#CCCCCC</color>
+    <color name="divider_color">#1A1A2E</color>
+    <color name="history_bg">#110F2F</color>
+    <color name="clear_history_bg">#16143D</color>
+    <color name="primary_text">#B4B4B4</color>
+    <color name="radio_check">#2196F3</color>
+    <color name="yello_stars">#FFD700</color>
+
+</resources>
