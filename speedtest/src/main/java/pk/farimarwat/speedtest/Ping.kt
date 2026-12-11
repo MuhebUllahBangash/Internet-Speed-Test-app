@@ -1,15 +1,10 @@
 package pk.farimarwat.speedtest
 
-import android.annotation.SuppressLint
 import android.util.Log
 import kotlinx.coroutines.*
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
-import javax.net.ssl.SSLContext
-import javax.net.ssl.TrustManager
-import javax.net.ssl.X509TrustManager
 
 class Ping private constructor(builder: Builder) {
     companion object {
@@ -20,22 +15,9 @@ class Ping private constructor(builder: Builder) {
     private var mCount: Int = COUNT_DEFAULT
     private var mListener: PingListener? = null
     private var mJob: Job? = null
-    
-    private val mOkHttpClient: OkHttpClient by lazy {
-        val trustAllCerts = arrayOf<TrustManager>(
-            @SuppressLint("CustomX509TrustManager")
-            object : X509TrustManager {
-                override fun checkClientTrusted(chain: Array<X509Certificate>?, authType: String?) {}
-                override fun checkServerTrusted(chain: Array<X509Certificate>?, authType: String?) {}
-                override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
-            }
-        )
-        val sslContext = SSLContext.getInstance("SSL")
-        sslContext.init(null, trustAllCerts, java.security.SecureRandom())
 
+    private val mOkHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
-            .sslSocketFactory(sslContext.socketFactory, trustAllCerts[0] as X509TrustManager)
-            .hostnameVerifier { _, _ -> true }
             .connectTimeout(5, TimeUnit.SECONDS)
             .readTimeout(5, TimeUnit.SECONDS)
             .writeTimeout(5, TimeUnit.SECONDS)
@@ -79,12 +61,11 @@ class Ping private constructor(builder: Builder) {
                 var success = false
                 var rtt: Long = 0
 
-                // Attempt HEAD first
                 val headRequest = Request.Builder()
                     .url(mServer)
                     .head()
                     .build()
-                
+
                 try {
                     val startTime = System.nanoTime()
                     mOkHttpClient.newCall(headRequest).execute().use { response ->
@@ -103,7 +84,6 @@ class Ping private constructor(builder: Builder) {
                     Log.w("PING_DEBUG", "HEAD attempt $i failed: ${e.message}")
                 }
 
-                // Fallback to GET if HEAD failed
                 if (!success) {
                     val getRequest = Request.Builder()
                         .url(mServer)
@@ -132,7 +112,7 @@ class Ping private constructor(builder: Builder) {
                     mListener?.onInstantRtt(rtt.toDouble())
                     mListener?.onAvgRtt(rtts.average())
                 }
-                
+
                 if (i < mCount) {
                     delay(200)
                 }

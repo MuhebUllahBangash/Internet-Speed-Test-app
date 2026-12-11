@@ -26,7 +26,6 @@ class SpeedometerView @JvmOverloads constructor(
 
     private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 35f
         color = defaultColor
         strokeCap = Paint.Cap.ROUND
     }
@@ -38,8 +37,6 @@ class SpeedometerView @JvmOverloads constructor(
 
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#CCCCCC")
-        val density = resources.displayMetrics.density
-        textSize = 19f * density
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
@@ -50,7 +47,6 @@ class SpeedometerView @JvmOverloads constructor(
 
     private val centerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 4f
         color = defaultColor
     }
 
@@ -58,6 +54,9 @@ class SpeedometerView @JvmOverloads constructor(
         super.onSizeChanged(w, h, oldw, oldh)
         centerX = w / 2f
         centerY = h / 2f
+        val radius = minOf(w, h) * 0.38f
+        arcPaint.strokeWidth = radius * 0.145f
+        centerPaint.strokeWidth = radius * 0.018f
         applyDefaultColors()
     }
 
@@ -84,9 +83,11 @@ class SpeedometerView @JvmOverloads constructor(
             setLocalMatrix(matrix)
         }
 
+        val radius = minOf(width, height) * 0.38f
+        val hubR = radius * 0.105f
         centerPaint.shader = LinearGradient(
-            centerX - 25f, centerY,
-            centerX + 25f, centerY,
+            centerX - hubR, centerY,
+            centerX + hubR, centerY,
             Color.parseColor("#CD00ED"),
             Color.parseColor("#0E6CFC"),
             Shader.TileMode.CLAMP
@@ -100,14 +101,15 @@ class SpeedometerView @JvmOverloads constructor(
 
         val cx = width / 2f
         val cy = height / 2f
-        val radius = width * 0.38f
+        val radius = minOf(width, height) * 0.38f
+        if (radius <= 0f) return
 
         val rect = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
         canvas.drawArc(rect, 135f, 270f, false, arcPaint)
 
         drawTicksAndNumbers(canvas, cx, cy, radius)
         drawNeedleAndCenter(canvas, cx, cy, radius)
-        drawDigitalReadout(canvas, cx, cy)
+        drawDigitalReadout(canvas, cx, cy, radius)
     }
 
     private fun drawTicksAndNumbers(canvas: Canvas, cx: Float, cy: Float, radius: Float) {
@@ -116,15 +118,19 @@ class SpeedometerView @JvmOverloads constructor(
             30 to 295f, 50 to 340f, 75 to 375f, 100 to 401f
         )
 
+        textPaint.color = Color.parseColor("#CCCCCC")
+        textPaint.textSize = radius * 0.135f
+        val dotRadius = radius * 0.021f
+        val textRadius = radius - (radius * 0.23f)
+
         for ((value, angleDeg) in angleMap) {
             val rad = Math.toRadians(angleDeg.toDouble())
             val dotX = cx + radius * cos(rad).toFloat()
             val dotY = cy + radius * sin(rad).toFloat()
-            canvas.drawCircle(dotX, dotY, 5f, tickPaint)
+            canvas.drawCircle(dotX, dotY, dotRadius, tickPaint)
 
-            val textRadius = radius - 55f
             val tx = cx + textRadius * cos(rad).toFloat()
-            val ty = cy + textRadius * sin(rad).toFloat() + (textPaint.textSize / 4)
+            val ty = cy + textRadius * sin(rad).toFloat() + (textPaint.textSize * 0.33f)
             canvas.drawText(value.toString(), tx, ty, textPaint)
         }
     }
@@ -137,11 +143,11 @@ class SpeedometerView @JvmOverloads constructor(
         }
         val rad = Math.toRadians(needleAngle.toDouble())
 
-        val needleLen = radius * 0.4f
+        val needleLen = radius * 0.42f
         val endX = cx + needleLen * cos(rad).toFloat()
         val endY = cy + needleLen * sin(rad).toFloat()
 
-        needlePaint.strokeWidth = 15f
+        needlePaint.strokeWidth = radius * 0.06f
         needlePaint.shader = LinearGradient(
             cx, cy, endX, endY,
             intArrayOf(Color.TRANSPARENT, Color.parseColor("#80FFFFFF"), Color.WHITE),
@@ -149,17 +155,17 @@ class SpeedometerView @JvmOverloads constructor(
             Shader.TileMode.CLAMP
         )
         canvas.drawLine(cx, cy, endX, endY, needlePaint)
-        canvas.drawCircle(cx, cy, 25f, centerPaint)
+        canvas.drawCircle(cx, cy, radius * 0.105f, centerPaint)
     }
 
-    private fun drawDigitalReadout(canvas: Canvas, cx: Float, cy: Float) {
+    private fun drawDigitalReadout(canvas: Canvas, cx: Float, cy: Float, radius: Float) {
         textPaint.color = Color.WHITE
-        textPaint.textSize = 19f * resources.displayMetrics.density
-        canvas.drawText(String.format(Locale.US, "%.1f", currentSpeed), cx, cy + 150f, textPaint)
+        textPaint.textSize = radius * 0.165f
+        canvas.drawText(String.format(Locale.US, "%.1f", currentSpeed), cx, cy + radius * 0.56f, textPaint)
 
-        textPaint.textSize = 19f * resources.displayMetrics.density
-        textPaint.color = Color.parseColor("#FFFFFF")
-        canvas.drawText("Mbps", cx, cy + 200f, textPaint)
+        textPaint.textSize = radius * 0.15f
+        textPaint.color = Color.WHITE
+        canvas.drawText("Mbps", cx, cy + radius * 0.80f, textPaint)
     }
 
     fun animateSpeed(toSpeed: Float) {

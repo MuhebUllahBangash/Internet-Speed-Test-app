@@ -67,19 +67,6 @@ class Speed_Fragment : Fragment() {
         tvPingLabel = view.findViewById(R.id.ms_update)
         tvJitterLabel = view.findViewById(R.id.JitterUnit)
 
-        // Start button ko bottom navigation bar se upar shift karein
-        view.post {
-            val minTopAllowed = tvPingLabel.bottom + dpToPx(16)
-            val gapFromBottom = view.height - btnStart.bottom
-            val desiredGap = dpToPx(56)
-            if (gapFromBottom < desiredGap) {
-                val maxPossibleShift = (btnStart.top - minTopAllowed).coerceAtLeast(0)
-                val shiftUp = minOf(desiredGap - gapFromBottom, maxPossibleShift)
-                btnStart.translationY = -shiftUp.toFloat()
-            }
-        }
-
-        // Show 00.00 instead of --- on screen open
         resetUI()
 
         mainViewModel.loadServers()
@@ -218,15 +205,15 @@ class Speed_Fragment : Fragment() {
                 val telephonyManager = context
                     .getSystemService(android.content.Context.TELEPHONY_SERVICE)
                         as android.telephony.TelephonyManager
-                telephonyManager.networkOperatorName ?: "Cellular"
+                telephonyManager.networkOperatorName.orEmpty().ifBlank { "Cellular" }
             }
             capabilities?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true -> {
-                mainViewModel.mSTProvider.value?.isp ?: "WiFi"
+                mainViewModel.mSTProvider.value?.isp?.ifBlank { "Wi-Fi" } ?: "Wi-Fi"
             }
-            else -> mainViewModel.mSTProvider.value?.isp ?: "Unknown"
+            else -> mainViewModel.mSTProvider.value?.isp?.ifBlank { "Unknown" } ?: "Unknown"
         }
 
-        tvServerName.text = rawIsp.split('(', '-', ',', '/')[0].trim()
+        tvServerName.text = rawIsp.split('(', '-', ',', '/')[0].trim().ifBlank { "Network" }
 
         tvDownloadSheet.text = formatSpeed(dl)
         tvUploadSheet.text = formatSpeed(ul)
@@ -235,7 +222,7 @@ class Speed_Fragment : Fragment() {
 
         tvInternal.text = "Internal IP: ${getInternalIpAddress()}"
 
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             val externalIp = getExternalIpAddress()
             tvExternal.text = "External IP: $externalIp"
         }
@@ -315,27 +302,27 @@ class Speed_Fragment : Fragment() {
 
         val (title, subtitle, startColor, endColor, strokeColor) = when {
             downloadMbps >= 50.0 -> SpeedBannerStyle(
-                "🚀 Wah! Ultra Fast Internet",
+                "Ultra Fast Internet",
                 "4K streaming, online gaming & ultra-fast uploads ready!",
                 "#1A00E676", "#2600B0FF", "#00E5FF"
             )
             downloadMbps >= 20.0 -> SpeedBannerStyle(
-                "⚡ Fast Internet!",
+                "Fast Internet!",
                 "Smooth HD streaming, video calls & fast browsing.",
                 "#1A008CFF", "#266497F8", "#008CFF"
             )
             downloadMbps >= 5.0 -> SpeedBannerStyle(
-                "👍 Good Internet",
+                "Good Internet",
                 "Great for social media, browsing & standard video.",
                 "#1AFFB300", "#26FF8F00", "#FFB300"
             )
             downloadMbps > 0.0 -> SpeedBannerStyle(
-                "🐢 Ohh! Slow Internet",
+                "Slow Internet",
                 "Speed is low. Try moving closer to Wi-Fi or checking signal.",
                 "#1AFF5252", "#26FF1744", "#FF5252"
             )
             else -> SpeedBannerStyle(
-                "⚠️ Very Weak Connection",
+                "Very Weak Connection",
                 "Could not detect usable speed. Check your network.",
                 "#1AFF5252", "#26B71C1C", "#FF5252"
             )
@@ -354,25 +341,25 @@ class Speed_Fragment : Fragment() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             background = bg
-            setPadding(dpToPx(16), dpToPx(12), dpToPx(16), dpToPx(12))
+            setPadding(dpToPx(14), dpToPx(10), dpToPx(14), dpToPx(10))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                setMargins(dpToPx(16), dpToPx(8), dpToPx(16), dpToPx(8))
+                setMargins(dpToPx(16), dpToPx(8), dpToPx(16), dpToPx(6))
             }
         }
 
         val tvTitle = TextView(context).apply {
             text = title
             setTextColor(Color.parseColor(strokeColor))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f)
             setTypeface(null, Typeface.BOLD)
             gravity = Gravity.CENTER
         }
 
         val tvSubtitle = TextView(context).apply {
-            text = "$subtitle  (${formatSpeed(downloadMbps)} ↓ / ${formatSpeed(uploadMbps)} ↑ Mbps)"
+            text = "$subtitle\nDL: ${formatSpeed(downloadMbps)} Mbps  •  UL: ${formatSpeed(uploadMbps)} Mbps"
             setTextColor(Color.parseColor("#D8D8F0"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             gravity = Gravity.CENTER
@@ -423,7 +410,10 @@ class Speed_Fragment : Fragment() {
     private suspend fun getExternalIpAddress(): String {
         return withContext(Dispatchers.IO) {
             try {
-                URL("https://api.ipify.org").readText()
+                val conn = URL("https://api.ipify.org").openConnection()
+                conn.connectTimeout = 3000
+                conn.readTimeout = 3000
+                conn.getInputStream().bufferedReader().use { it.readText() }
             } catch (e: Exception) {
                 "Unknown"
             }

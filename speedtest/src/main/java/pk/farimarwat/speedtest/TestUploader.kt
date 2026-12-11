@@ -1,6 +1,5 @@
 package pk.farimarwat.speedtest
 
-import android.annotation.SuppressLint
 import android.util.Log
 import kotlinx.coroutines.*
 import okhttp3.Call
@@ -11,12 +10,10 @@ import okhttp3.RequestBody
 import okio.BufferedSink
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.security.cert.X509Certificate
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
-import javax.net.ssl.*
 
 class TestUploader constructor(builder: Builder) {
     companion object {
@@ -56,20 +53,7 @@ class TestUploader constructor(builder: Builder) {
     private var mMainJob: Job? = null
 
     private val mOkHttpClient: OkHttpClient by lazy {
-        val trustAllCerts = arrayOf<TrustManager>(
-            @SuppressLint("CustomX509TrustManager")
-            object : X509TrustManager {
-                override fun checkClientTrusted(chain: Array<X509Certificate>?, authType: String?) {}
-                override fun checkServerTrusted(chain: Array<X509Certificate>?, authType: String?) {}
-                override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
-            }
-        )
-        val sslContext = SSLContext.getInstance("SSL")
-        sslContext.init(null, trustAllCerts, java.security.SecureRandom())
-
         OkHttpClient.Builder()
-            .sslSocketFactory(sslContext.socketFactory, trustAllCerts[0] as X509TrustManager)
-            .hostnameVerifier { _, _ -> true }
             .followRedirects(true)
             .followSslRedirects(true)
             .connectTimeout(8, TimeUnit.SECONDS)
@@ -170,7 +154,6 @@ class TestUploader constructor(builder: Builder) {
 
     private fun launchUploadWorker(): Job {
         return CoroutineScope(Dispatchers.IO).launch {
-            // Start small (32KB) so even slow connections succeed fast, then ramp up up to 512KB
             var chunkSize = 32 * 1024
 
             while (isActive && !mShouldStop) {
@@ -203,7 +186,6 @@ class TestUploader constructor(builder: Builder) {
                                 setInstantUploadRate(mUploadedBytes.get(), totalElapsed)
                             }
 
-                            // Adaptive ramp-up for fast networks
                             if (reqDuration < 350 && chunkSize < 512 * 1024) {
                                 chunkSize *= 2
                             }

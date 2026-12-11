@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Speed Test-WiFi Analyzer</string>
+    <string name="app_name">Internet Speed Test</string>
     <string name="get_started">شروع کریں</string>
     <string name="speed_text">اسپیڈ ٹیسٹ</string>
     <string name="num_space">---</string>
@@ -35,8 +35,8 @@
     <string name="restart_test">ٹیسٹ دوبارہ شروع کریں</string>
     <string name="type">قسم</string>
     <string name="date">تاریخ</string>
-    <string name="urdu" >"اردو</string>
-    <string name="spanish" >"ہسپانوی</string>
+    <string name="urdu" >اردو</string>
+    <string name="spanish" >ہسپانوی</string>
     <string name="french">فرانسیسی</string>
     <string name="hindi">ہندی</string>
     <string name="languages">زبانیں</string>

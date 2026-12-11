@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Speed Test-WiFi Analyzer</string>
+    <string name="app_name">Internet Speed Test</string>
     <string name="get_started">EMPEZAR</string>
     <string name="speed_text">PRUEBA DE VELOCIDAD</string>
     <string name="num_space">---</string>
@@ -35,10 +35,10 @@
     <string name="restart_test">Reiniciar prueba</string>
     <string name="type">Tipo</string>
     <string name="date">Fecha</string>
-    <string name="urdu" >"urdu</string>
-    <string name="spanish" >"española</string>
+    <string name="urdu" >Urdu</string>
+    <string name="spanish" >española</string>
     <string name="french">francesa</string>
-    <string name="hindi">hindi</string>
+    <string name="hindi">Hindi</string>
     <string name="languages">idiomas</string>
     <string name="privacy_policy">política de privacidad </string>
     <string name="share_our_app">Comparte nuestra aplicación</string>

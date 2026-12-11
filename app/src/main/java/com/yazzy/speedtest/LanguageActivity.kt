@@ -2,6 +2,7 @@ package com.yazzy.speedtest
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -25,6 +26,11 @@ class LanguageActivity : BaseActivity() {
             insets
         }
 
+        val fromSettings = intent.getBooleanExtra("from_settings", false)
+        if (!fromSettings) {
+            binding.btnBack.visibility = View.GONE
+        }
+
         setupRecyclerView()
 
         binding.btnBack.setOnClickListener {
@@ -33,9 +39,13 @@ class LanguageActivity : BaseActivity() {
 
         binding.btnApply.setOnClickListener {
             selectedLanguage?.let { language ->
+                getSharedPreferences("settings", MODE_PRIVATE)
+                    .edit()
+                    .putBoolean("is_language_selected", true)
+                    .apply()
+
                 LocaleHelper.setLocale(this, language.code)
 
-                // Clear activity stack and restart MainActivity to apply changes globally
                 val intent = Intent(this, MainActivity::class.java)
                 intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 startActivity(intent)
@@ -45,7 +55,6 @@ class LanguageActivity : BaseActivity() {
     }
 
     private fun setupRecyclerView() {
-        // Get the current saved language code to show it as selected
         val preferences = getSharedPreferences("settings", MODE_PRIVATE)
         val savedLangCode = preferences.getString("Locale.Helper.Selected.Language", "en") ?: "en"
 

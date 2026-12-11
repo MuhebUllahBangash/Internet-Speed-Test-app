@@ -22,7 +22,7 @@ class SettingActivity : BaseActivity() {
         val rootLayout = findViewById<androidx.constraintlayout.widget.ConstraintLayout>(R.id.settingActivity)
         if (rootLayout != null) {
             ViewCompat.setOnApplyWindowInsetsListener(rootLayout) { v, insets ->
-                val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+                val cutout = insets.getInsets((WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()))
                 v.setPadding(cutout.left, cutout.top, cutout.right, cutout.bottom)
                 insets
             }

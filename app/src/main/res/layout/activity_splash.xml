@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/app_bg">
-
 
     <ImageView
         android:layout_width="wrap_content"
@@ -19,15 +17,28 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnGetStarted"
-        android:layout_width="350dp"
-        android:layout_height="65dp"
-        android:layout_marginBottom="140dp"
-        android:backgroundTint="@color/get_start_btn"
+        android:layout_width="118dp"
+        android:layout_height="118dp"
+        android:layout_marginBottom="28dp"
         android:fontFamily="@font/merriweathersans_medium"
-        android:text="@string/get_started"
-        android:textColor="@color/white"
+        android:gravity="center"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:letterSpacing="0.12"
+        android:padding="10dp"
+        android:text="@string/start_btn"
+        android:textAlignment="center"
+        android:textAllCaps="true"
+        android:textColor="#00E5FF"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        app:backgroundTint="@android:color/transparent"
+        app:cornerRadius="100dp"
+        app:elevation="0dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.491"
-        app:layout_constraintStart_toStartOf="parent" />
+        app:layout_constraintStart_toStartOf="parent"
+        app:rippleColor="#3300E5FF"
+        app:strokeWidth="0dp" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

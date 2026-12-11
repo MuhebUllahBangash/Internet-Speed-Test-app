@@ -22,6 +22,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -29,6 +32,10 @@ class Activity_splash : BaseActivity() {
 
     private val runningAnimators = mutableListOf<ValueAnimator>()
     private var floatAnimatorSet: AnimatorSet? = null
+    private var isNavigating = false
+    private var currentStatusTopInset = 0
+    private var currentNavBottomInset = 0
+    private var overlayContainerRef: FrameLayout? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,45 +50,106 @@ class Activity_splash : BaseActivity() {
         val contentRoot = findViewById<ViewGroup>(android.R.id.content)
         val xmlRoot = contentRoot.getChildAt(0)
 
+        ViewCompat.setOnApplyWindowInsetsListener(contentRoot) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            currentStatusTopInset = bars.top
+            currentNavBottomInset = bars.bottom
+
+            (btnGetStarted.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+                lp.bottomMargin = dpToPx(28) + bars.bottom
+                btnGetStarted.layoutParams = lp
+            }
+            overlayContainerRef?.let { oc ->
+                (oc.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+                    lp.topMargin = bars.top + dpToPx(12)
+                    lp.bottomMargin = dpToPx(162) + bars.bottom
+                    oc.layoutParams = lp
+                }
+            }
+            insets
+        }
+
+        val techArcView = setupTechArcButton(btnGetStarted, xmlRoot)
+
         xmlRoot?.post {
-            // Purana static "SPEED TEST" hide kar dein (background glow & button safe rahenge)
             hideOldCenterLogo(xmlRoot, btnGetStarted.id, xmlRoot.height)
-            // Naya 3D word-by-word animated "Internet Speed Test" add karein
             setup3DSplashCenterpiece(contentRoot)
         }
 
         btnGetStarted.setOnClickListener {
-            val prefs = getSharedPreferences("settings", MODE_PRIVATE)
-            val isLanguageSelected = prefs.getBoolean("is_language_selected", false)
+            if (isNavigating) return@setOnClickListener
+            isNavigating = true
 
-            val nextIntent = if (!isLanguageSelected) {
-                Intent(this, LanguageActivity::class.java)
-            } else {
-                Intent(this, MainActivity::class.java)
-            }
+            btnGetStarted.animate()
+                .scaleX(0.94f)
+                .scaleY(0.94f)
+                .setDuration(80L)
+                .withEndAction {
+                    val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+                    val isLanguageSelected = prefs.getBoolean("is_language_selected", false)
 
-            startActivity(nextIntent)
-            finish()
+                    val nextIntent = if (!isLanguageSelected) {
+                        Intent(this, LanguageActivity::class.java)
+                    } else {
+                        Intent(this, MainActivity::class.java)
+                    }
+
+                    startActivity(nextIntent)
+                    finish()
+                }
+                .start()
         }
 
-        // GET STARTED button slide-up animation
         btnGetStarted.alpha = 0f
-        btnGetStarted.translationY = 130f
-        btnGetStarted.scaleX = 0.88f
-        btnGetStarted.scaleY = 0.88f
+        btnGetStarted.scaleX = 0.92f
+        btnGetStarted.scaleY = 0.92f
         btnGetStarted.animate()
             .alpha(1f)
-            .translationY(0f)
             .scaleX(1f)
             .scaleY(1f)
-            .setDuration(650L)
-            .setStartDelay(1550L)
-            .setInterpolator(OvershootInterpolator(1.1f))
+            .setDuration(450L)
+            .setStartDelay(1350L)
+            .setInterpolator(DecelerateInterpolator())
             .start()
+
+        techArcView?.let { arc ->
+            arc.alpha = 0f
+            arc.animate()
+                .alpha(1f)
+                .setDuration(300L)
+                .setStartDelay(1300L)
+                .withEndAction { arc.playOnceDrawIn() }
+                .start()
+        }
+    }
+
+    private fun setupTechArcButton(
+        btnGetStarted: Button,
+        xmlRoot: View?
+    ): TechArcButtonView? {
+        btnGetStarted.setTextColor(Color.parseColor("#66E8FF"))
+        btnGetStarted.setShadowLayer(14f, 0f, 0f, Color.parseColor("#AA008CFF"))
+
+        val constraintRoot = xmlRoot as? ConstraintLayout ?: return null
+        val arcView = TechArcButtonView(this).apply {
+            id = View.generateViewId()
+            isClickable = false
+            isFocusable = false
+            layoutParams = ConstraintLayout.LayoutParams(dpToPx(124), dpToPx(124)).apply {
+                topToTop = btnGetStarted.id
+                bottomToBottom = btnGetStarted.id
+                startToStart = btnGetStarted.id
+                endToEnd = btnGetStarted.id
+            }
+        }
+
+        val btnIndex = constraintRoot.indexOfChild(btnGetStarted).coerceAtLeast(0)
+        constraintRoot.addView(arcView, btnIndex)
+        return arcView
     }
 
     private fun hideOldCenterLogo(view: View, btnId: Int, rootHeight: Int) {
-        if (view.id == btnId) return
+        if (view.id == btnId || view is TechArcButtonView) return
 
         if (view is TextView) {
             view.visibility = View.INVISIBLE
@@ -89,7 +157,6 @@ class Activity_splash : BaseActivity() {
         }
 
         if (view is ImageView) {
-            // Sirf center wale logo ko hide karein, top-right background glow ko nahi
             val inCenterBand = view.top > rootHeight * 0.18f && view.bottom < rootHeight * 0.78f
             if (inCenterBand) {
                 view.visibility = View.INVISIBLE
@@ -116,8 +183,12 @@ class Activity_splash : BaseActivity() {
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
-            )
+            ).apply {
+                topMargin = currentStatusTopInset + dpToPx(12)
+                bottomMargin = dpToPx(162) + currentNavBottomInset
+            }
         }
+        overlayContainerRef = overlayContainer
 
         val centerStack = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -125,7 +196,7 @@ class Activity_splash : BaseActivity() {
             clipChildren = false
             clipToPadding = false
             cameraDistance = cameraDist
-            setPadding(dpToPx(24), 0, dpToPx(24), dpToPx(110))
+            setPadding(dpToPx(20), 0, dpToPx(20), 0)
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -133,10 +204,9 @@ class Activity_splash : BaseActivity() {
             )
         }
 
-        // 1. Glowing 3D Speedometer Emblem
         val gaugeView = NeonGaugeEmblemView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dpToPx(118), dpToPx(118)).apply {
-                bottomMargin = dpToPx(16)
+            layoutParams = LinearLayout.LayoutParams(dpToPx(104), dpToPx(104)).apply {
+                bottomMargin = dpToPx(12)
             }
             cameraDistance = cameraDist
             alpha = 0f
@@ -145,13 +215,12 @@ class Activity_splash : BaseActivity() {
             rotationY = -90f
         }
 
-        // 2. Word 1: INTERNET
         val tvInternet = TextView(this).apply {
             text = "INTERNET"
             setTextColor(Color.parseColor("#80E5FF"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            letterSpacing = 0.35f
+            letterSpacing = 0.32f
             gravity = Gravity.CENTER
             setShadowLayer(18f, 0f, 6f, Color.parseColor("#9900B0FF"))
             cameraDistance = cameraDist
@@ -162,11 +231,10 @@ class Activity_splash : BaseActivity() {
             translationY = -40f
         }
 
-        // 3. Word 2: SPEED (3D Gradient + Shimmer)
         val tvSpeed = TextView(this).apply {
             text = "SPEED"
             setTextColor(Color.parseColor("#008CFF"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 52f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 46f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD_ITALIC)
             letterSpacing = 0.08f
             gravity = Gravity.CENTER
@@ -181,15 +249,14 @@ class Activity_splash : BaseActivity() {
             translationX = -90f
         }
 
-        // 4. Word 3: TEST (3D Depth White + Cyan Glow)
         val tvTest = TextView(this).apply {
             text = "TEST"
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 48f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 42f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD_ITALIC)
             letterSpacing = 0.14f
             gravity = Gravity.CENTER
-            setPadding(dpToPx(12), 0, dpToPx(12), dpToPx(6))
+            setPadding(dpToPx(12), 0, dpToPx(12), dpToPx(4))
             setShadowLayer(22f, -4f, 10f, Color.parseColor("#99008CFF"))
             cameraDistance = cameraDist
             alpha = 0f
@@ -200,7 +267,6 @@ class Activity_splash : BaseActivity() {
             translationX = 90f
         }
 
-        // 5. Sexy Glowing Pill Badge
         val badgeBg = GradientDrawable(
             GradientDrawable.Orientation.LEFT_RIGHT,
             intArrayOf(Color.parseColor("#2200E5FF"), Color.parseColor("#269C4DFF"))
@@ -210,19 +276,19 @@ class Activity_splash : BaseActivity() {
         }
 
         val tvTagline = TextView(this).apply {
-            text = "⚡  Wi-Fi  •  4G  •  5G Analyzer"
+            text = "Wi-Fi  •  4G  •  5G Analyzer"
             setTextColor(Color.parseColor("#D9E8FF"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            letterSpacing = 0.06f
+            letterSpacing = 0.05f
             gravity = Gravity.CENTER
             background = badgeBg
-            setPadding(dpToPx(18), dpToPx(7), dpToPx(18), dpToPx(7))
+            setPadding(dpToPx(16), dpToPx(6), dpToPx(16), dpToPx(6))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = dpToPx(14)
+                topMargin = dpToPx(12)
             }
             alpha = 0f
             translationY = 40f
@@ -238,9 +304,16 @@ class Activity_splash : BaseActivity() {
         overlayContainer.addView(centerStack)
         contentRoot.addView(overlayContainer)
 
-        // --- ONE BY ONE 3D ANIMATIONS ---
+        // Safety auto-scale on very short devices so centerStack NEVER overlaps START button
+        centerStack.post {
+            val availH = overlayContainer.height - dpToPx(12)
+            if (availH > 0 && centerStack.height > availH) {
+                val s = (availH.toFloat() / centerStack.height.toFloat()).coerceIn(0.65f, 1f)
+                centerStack.scaleX = s
+                centerStack.scaleY = s
+            }
+        }
 
-        // Step 1: 3D Gauge pop-in (100ms)
         gaugeView.animate()
             .alpha(1f)
             .scaleX(1f)
@@ -249,12 +322,9 @@ class Activity_splash : BaseActivity() {
             .setDuration(750L)
             .setStartDelay(100L)
             .setInterpolator(OvershootInterpolator(1.3f))
-            .withEndAction {
-                gaugeView.startNeedleSweep()
-            }
+            .withEndAction { gaugeView.startNeedleSweep() }
             .start()
 
-        // Step 2: Word 1 "INTERNET" 3D flip (350ms)
         tvInternet.animate()
             .alpha(1f)
             .scaleX(1f)
@@ -266,7 +336,6 @@ class Activity_splash : BaseActivity() {
             .setInterpolator(OvershootInterpolator(1.35f))
             .start()
 
-        // Step 3: Word 2 "SPEED" 3D flip (750ms)
         tvSpeed.animate()
             .alpha(1f)
             .scaleX(1f)
@@ -277,12 +346,9 @@ class Activity_splash : BaseActivity() {
             .setDuration(720L)
             .setStartDelay(750L)
             .setInterpolator(OvershootInterpolator(1.25f))
-            .withEndAction {
-                startShimmerOnText(tvSpeed)
-            }
+            .withEndAction { startShimmerOnText(tvSpeed) }
             .start()
 
-        // Step 4: Word 3 "TEST" 3D flip (1150ms)
         tvTest.animate()
             .alpha(1f)
             .scaleX(1f)
@@ -293,12 +359,9 @@ class Activity_splash : BaseActivity() {
             .setDuration(720L)
             .setStartDelay(1150L)
             .setInterpolator(OvershootInterpolator(1.25f))
-            .withEndAction {
-                start3DFloatingLoop(centerStack)
-            }
+            .withEndAction { start3DFloatingLoop(centerStack) }
             .start()
 
-        // Step 5: Tagline badge (1500ms)
         tvTagline.animate()
             .alpha(1f)
             .translationY(0f)
@@ -311,19 +374,19 @@ class Activity_splash : BaseActivity() {
     }
 
     private fun start3DFloatingLoop(target: View) {
-        val rotY = ObjectAnimator.ofFloat(target, View.ROTATION_Y, -5f, 5f).apply {
+        val rotY = ObjectAnimator.ofFloat(target, View.ROTATION_Y, -4f, 4f).apply {
             duration = 2800L
             repeatCount = ValueAnimator.INFINITE
             repeatMode = ValueAnimator.REVERSE
             interpolator = LinearInterpolator()
         }
-        val rotX = ObjectAnimator.ofFloat(target, View.ROTATION_X, 3f, -3f).apply {
+        val rotX = ObjectAnimator.ofFloat(target, View.ROTATION_X, 2.5f, -2.5f).apply {
             duration = 3400L
             repeatCount = ValueAnimator.INFINITE
             repeatMode = ValueAnimator.REVERSE
             interpolator = LinearInterpolator()
         }
-        val transY = ObjectAnimator.ofFloat(target, View.TRANSLATION_Y, -10f, 10f).apply {
+        val transY = ObjectAnimator.ofFloat(target, View.TRANSLATION_Y, -6f, 6f).apply {
             duration = 2400L
             repeatCount = ValueAnimator.INFINITE
             repeatMode = ValueAnimator.REVERSE
@@ -389,9 +452,149 @@ class Activity_splash : BaseActivity() {
         super.onDestroy()
     }
 
-    /**
-     * Custom Glowing 3D Mini Speedometer Emblem for Splash Screen
-     */
+    private inner class TechArcButtonView(context: Context) : View(context) {
+        private val density = resources.displayMetrics.density
+        private var drawProgress = 0f
+
+        private val thickWidth = 5f * density
+        private val thinWidth = 2.2f * density
+
+        private val innerBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+        }
+
+        private val glowArcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 10f * density
+            strokeCap = Paint.Cap.BUTT
+        }
+
+        private val thickArcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = thickWidth
+            strokeCap = Paint.Cap.BUTT
+        }
+
+        private val thinArcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = thinWidth
+            strokeCap = Paint.Cap.BUTT
+        }
+
+        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+            super.onSizeChanged(w, h, oldw, oldh)
+            val cx = w / 2f
+            val cy = h / 2f
+            val r = (minOf(w, h) / 2f).coerceAtLeast(1f)
+
+            innerBgPaint.shader = RadialGradient(
+                cx, cy, r * 0.85f,
+                intArrayOf(
+                    Color.parseColor("#24008CFF"),
+                    Color.parseColor("#140D0B2B"),
+                    Color.TRANSPARENT
+                ),
+                floatArrayOf(0f, 0.72f, 1f),
+                Shader.TileMode.CLAMP
+            )
+
+            val mainShader = SweepGradient(
+                cx, cy,
+                intArrayOf(
+                    Color.TRANSPARENT,
+                    Color.parseColor("#00008CFF"),
+                    Color.parseColor("#008CFF"),
+                    Color.parseColor("#00E5FF"),
+                    Color.parseColor("#66E8FF"),
+                    Color.parseColor("#00E5FF"),
+                    Color.parseColor("#008CFF"),
+                    Color.parseColor("#00008CFF"),
+                    Color.TRANSPARENT
+                ),
+                floatArrayOf(0f, 0.08f, 0.24f, 0.40f, 0.50f, 0.62f, 0.78f, 0.92f, 1f)
+            ).apply {
+                val m = Matrix()
+                m.postRotate(90f, cx, cy)
+                setLocalMatrix(m)
+            }
+
+            val glowShader = SweepGradient(
+                cx, cy,
+                intArrayOf(
+                    Color.TRANSPARENT,
+                    Color.TRANSPARENT,
+                    Color.parseColor("#33008CFF"),
+                    Color.parseColor("#4400E5FF"),
+                    Color.parseColor("#33008CFF"),
+                    Color.TRANSPARENT,
+                    Color.TRANSPARENT
+                ),
+                floatArrayOf(0f, 0.10f, 0.28f, 0.50f, 0.75f, 0.90f, 1f)
+            ).apply {
+                val m = Matrix()
+                m.postRotate(90f, cx, cy)
+                setLocalMatrix(m)
+            }
+
+            thickArcPaint.shader = mainShader
+            thinArcPaint.shader = mainShader
+            glowArcPaint.shader = glowShader
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val cx = width / 2f
+            val cy = height / 2f
+            val radius = width * 0.42f
+
+            canvas.drawCircle(cx, cy, radius, innerBgPaint)
+
+            val totalStart = 125f
+            val totalSweep = 290f
+            val currentEnd = totalStart + (totalSweep * drawProgress)
+
+            val thickRect = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
+            val thinRadius = radius + (thickWidth - thinWidth) / 2f
+            val thinRect = RectF(cx - thinRadius, cy - thinRadius, cx + thinRadius, cy + thinRadius)
+
+            if (currentEnd > totalStart) {
+                canvas.drawArc(thickRect, totalStart, currentEnd - totalStart, false, glowArcPaint)
+            }
+
+            drawClippedArc(canvas, thickRect, 125f, 212f, currentEnd, thickArcPaint)
+            drawClippedArc(canvas, thinRect, 212f, 272f, currentEnd, thinArcPaint)
+            drawClippedArc(canvas, thickRect, 272f, 415f, currentEnd, thickArcPaint)
+        }
+
+        private fun drawClippedArc(
+            canvas: Canvas,
+            rect: RectF,
+            segStart: Float,
+            segEnd: Float,
+            currentEnd: Float,
+            paint: Paint
+        ) {
+            if (currentEnd <= segStart) return
+            val sweep = (minOf(segEnd, currentEnd) - segStart).coerceAtLeast(0f)
+            if (sweep > 0f) {
+                canvas.drawArc(rect, segStart, sweep, false, paint)
+            }
+        }
+
+        fun playOnceDrawIn() {
+            val anim = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 650L
+                interpolator = DecelerateInterpolator()
+                addUpdateListener {
+                    drawProgress = it.animatedValue as Float
+                    invalidate()
+                }
+                start()
+            }
+            runningAnimators.add(anim)
+        }
+    }
+
     private inner class NeonGaugeEmblemView(context: Context) : View(context) {
 
         private var needleProgress = 0f
@@ -411,13 +614,13 @@ class Activity_splash : BaseActivity() {
 
         private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = 18f
+            strokeWidth = 16f
             strokeCap = Paint.Cap.ROUND
         }
 
         private val needlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = 9f
+            strokeWidth = 8f
             strokeCap = Paint.Cap.ROUND
         }
 
@@ -474,7 +677,7 @@ class Activity_splash : BaseActivity() {
                 Shader.TileMode.CLAMP
             )
             canvas.drawLine(cx, cy, endX, endY, needlePaint)
-            canvas.drawCircle(cx, cy, 10f, hubPaint)
+            canvas.drawCircle(cx, cy, 9f, hubPaint)
         }
 
         fun startNeedleSweep() {
